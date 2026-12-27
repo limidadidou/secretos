@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHA-256 Password Gate</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 antialiased">
+  <div class="w-full max-w-xl rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl overflow-hidden">
+    
+    <!-- Barra de título estilo janela desktop -->
+    <div class="flex items-center justify-between px-4 py-3 bg-slate-950/90 border-b border-slate-800">
+      <div class="flex items-center gap-2">
+        <span class="h-3 w-3 rounded-full bg-rose-500/90"></span>
+        <span class="h-3 w-3 rounded-full bg-amber-400/90"></span>
+        <span class="h-3 w-3 rounded-full bg-emerald-500/90"></span>
+        <span class="ml-2 text-xs font-mono text-slate-400">auth-guard.exe — SHA-256 Verifier</span>
+      </div>
+      <span id="contextBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+        WebCrypto
+      </span>
+    </div>
+
+    <!-- Abas superiores -->
+    <div class="flex border-b border-slate-800 bg-slate-900/70 text-xs font-medium">
+      <button id="tabVerify" onclick="switchTab('verify')"
+        class="px-4 py-2.5 text-emerald-400 border-b-2 border-emerald-400 bg-slate-900">
+        Verificador
+      </button>
+      <button id="tabCode" onclick="switchTab('code')"
+        class="px-4 py-2.5 text-slate-400 hover:text-slate-200 border-b-2 border-transparent">
+        Código JS
+      </button>
+    </div>
+
+    <!-- Painel 1: Verificador -->
+    <div id="panelVerify" class="p-6 space-y-5">
+      <div>
+        <h1 class="text-lg font-semibold text-white">Verificação de Password</h1>
+        <p class="text-xs text-slate-400 mt-1">
+          Compara o digest SHA-256 da password introduzida com o hash alvo usando comparação em tempo constante.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+        <div class="text-[11px] uppercase tracking-wider text-slate-500 mb-1">Hash esperado (SHA-256)</div>
+        <div class="font-mono text-xs text-slate-300 break-all select-all" id="expectedHashText">
+          bbe12a207fdbb76d566922d445f774f19ed188c04fec7351180711086c3dc4f1
+        </div>
+      </div>
+
+      <form id="verifyForm" class="space-y-4">
+        <div>
+          <label for="passwordInput" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Password
+          </label>
+          <div class="relative flex items-center">
+            <input
+              id="passwordInput"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Escreve a password..."
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 outline-none px-4 py-2.5 pr-20 text-sm text-white placeholder:text-slate-600"
+              required
+            />
+            <button
+              type="button"
+              id="toggleVisibility"
+              class="absolute right-2 px-2.5 py-1 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+            >
+              Mostrar
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-semibold py-2.5 text-sm transition cursor-pointer"
+        >
+          Verificar Password
+        </button>
+      </form>
+
+      <!-- Resultado -->
+      <div id="resultBox" class="hidden rounded-xl border p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="resultTitle" class="text-sm font-semibold"></span>
+          <span id="resultTime" class="text-[11px] font-mono opacity-80"></span>
+        </div>
+        <div class="text-[11px] font-mono break-all opacity-90">
+          Calculado: <span id="computedHashText"></span>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3.5 py-2.5">
+        <strong>Limi comment: </strong> Please dont use a worldlist to crack our password!!!
+      </p>
+    </div>
+
+    <!-- Painel 2: Código JS -->
+    <div id="panelCode" class="hidden p-6 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-mono text-slate-400">verifier.js</span>
+        <button onclick="copySnippet()" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">
+          Copiar
+        </button>
+      </div>
+      <pre id="codeBlock" class="rounded-xl bg-slate-950 border border-slate-800 p-4 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed">const EXPECTED = "bbe12a207fdbb76d566922d445f774f19ed188c04fec7351180711086c3dc4f1";
+
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function ctEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+async function verify(pw) {
+  return ctEqual((await sha256Hex(pw)).toLowerCase(), EXPECTED);
+}</pre>
+    </div>
+  </div>
+
+  <script>
+    const EXPECTED_HASH = "bbe12a207fdbb76d566922d445f774f19ed188c04fec7351180711086c3dc4f1";
+
+    const passwordInput = document.getElementById("passwordInput");
+    const toggleVisibility = document.getElementById("toggleVisibility");
+    const verifyForm = document.getElementById("verifyForm");
+    const resultBox = document.getElementById("resultBox");
+    const resultTitle = document.getElementById("resultTitle");
+    const resultTime = document.getElementById("resultTime");
+    const computedHashText = document.getElementById("computedHashText");
+    const contextBadge = document.getElementById("contextBadge");
+
+    if (!window.crypto || !crypto.subtle) {
+      contextBadge.textContent = "Sem HTTPS";
+      contextBadge.className = "text-[11px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300";
+    }
+
+    function switchTab(tab) {
+      const isVerify = tab === "verify";
+      document.getElementById("panelVerify").classList.toggle("hidden", !isVerify);
+      document.getElementById("panelCode").classList.toggle("hidden", isVerify);
+
+      const tabVerify = document.getElementById("tabVerify");
+      const tabCode = document.getElementById("tabCode");
+      tabVerify.className = isVerify
+        ? "px-4 py-2.5 text-emerald-400 border-b-2 border-emerald-400 bg-slate-900"
+        : "px-4 py-2.5 text-slate-400 hover:text-slate-200 border-b-2 border-transparent";
+      tabCode.className = !isVerify
+        ? "px-4 py-2.5 text-emerald-400 border-b-2 border-emerald-400 bg-slate-900"
+        : "px-4 py-2.5 text-slate-400 hover:text-slate-200 border-b-2 border-transparent";
+    }
+
+    toggleVisibility.addEventListener("click", () => {
+      const hidden = passwordInput.type === "password";
+      passwordInput.type = hidden ? "text" : "password";
+      toggleVisibility.textContent = hidden ? "Ocultar" : "Mostrar";
+    });
+
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text);
+      const buffer = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(buffer))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    function constantTimeEqual(a, b) {
+      if (a.length !== b.length) return false;
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) {
+        diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+      }
+      return diff === 0;
+    }
+
+    verifyForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const t0 = performance.now();
+
+      if (!window.isSecureContext || !crypto?.subtle) {
+        resultBox.className = "rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 p-4 space-y-1";
+        resultTitle.textContent = "Contexto inseguro: abre em HTTPS ou localhost";
+        resultTime.textContent = "";
+        computedHashText.textContent = "N/D";
+        resultBox.classList.remove("hidden");
+        return;
+      }
+
+      const digest = (await sha256Hex(passwordInput.value)).toLowerCase();
+      const match = constantTimeEqual(digest, EXPECTED_HASH.toLowerCase());
+      const elapsed = (performance.now() - t0).toFixed(2);
+
+      resultBox.className = match
+        ? "rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 p-4 space-y-2"
+        : "rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-200 p-4 space-y-2";
+
+      resultTitle.textContent = match ? "Acesso autorizado — Hash coincide" : "Password inválida — Hash não coincide";
+      resultTime.textContent = `${elapsed} ms`;
+      computedHashText.textContent = digest;
+      resultBox.classList.remove("hidden");
+    });
+
+    function copySnippet() {
+      const text = document.getElementById("codeBlock").textContent;
+      navigator.clipboard?.writeText(text);
+    }
+  </script>
+</body>
+</html>
